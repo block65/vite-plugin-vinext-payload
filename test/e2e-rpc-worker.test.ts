@@ -12,9 +12,9 @@
  * targets the plugin/cloudflare-plugin wiring, not Payload itself
  */
 
-import { mkdir } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, assert, beforeAll, describe, expect, test } from "vitest";
 import {
 	CLOUDFLARE_V2_PACKAGES,
 	cloudflareWorkerConfig,
@@ -34,17 +34,22 @@ const TEST_DIR = path.join(import.meta.dirname, ".test-rpc-worker");
 // reproduces that collision
 const WORKER_ENV = "ssr";
 
-// Where @cloudflare/vite-plugin v2 writes the entry Worker's build
-const WORKER_BUNDLE = path.join(
-	".cloudflare",
-	"output",
-	"v0",
-	"workers",
-	"default",
-	"bundle",
-	"index.js",
-);
+// Holds one `v<N>` directory. N moves with @cloudflare/vite-plugin's tag, so it is read from disk
+const BUILD_OUTPUT_ROOT = path.join(".cloudflare", "output");
+const WORKER_BUNDLE = path.join("workers", "default", "bundle", "index.js");
 const helpers = createProjectHelpers(TEST_DIR);
+
+async function readWorkerBundle() {
+	const versions = await readdir(path.join(TEST_DIR, BUILD_OUTPUT_ROOT));
+	const [version] = versions;
+
+	assert(
+		version !== undefined && versions.length === 1,
+		`expected one build output version, found: ${versions.join(", ")}`,
+	);
+
+	return helpers.read(path.join(BUILD_OUTPUT_ROOT, version, WORKER_BUNDLE));
+}
 
 const packageJson = JSON.stringify(
 	{
@@ -158,7 +163,7 @@ describe("e2e: rpc worker", () => {
 	}, 120_000);
 
 	test("emits a bundle containing the WorkerEntrypoint export", async () => {
-		const bundled = await helpers.read(WORKER_BUNDLE);
+		const bundled = await readWorkerBundle();
 		expect(bundled).toContain("CmsEntrypoint");
 	});
 
@@ -166,7 +171,7 @@ describe("e2e: rpc worker", () => {
 		// The build succeeding in the first test rules out core.js alone,
 		// which would fail it with MISSING_EXPORT; this rules out a stub that
 		// only satisfies the export
-		const bundled = await helpers.read(WORKER_BUNDLE);
+		const bundled = await readWorkerBundle();
 
 		expect(bundled).toContain("node_modules/file-type/index.js");
 	});

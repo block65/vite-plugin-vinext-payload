@@ -44,8 +44,6 @@
 		"fmt:check": "oxfmt --check .",
 		"lint": "oxlint --disable-nested-config .",
 		"prepare": "pnpm run build",
-		"prepublishOnly": "pnpm run build",
-		"preversion": "pnpm run lint && pnpm run fmt:check && pnpm run typecheck",
 		"test": "vitest run --project unit",
 		"test:e2e": "scripts/e2e-container.sh test/e2e.test.ts",
 		"test:e2e-admin": "scripts/e2e-container.sh test/e2e-admin.test.ts",

@@ -23,7 +23,7 @@ This repo uses **pnpm** (see `packageManager` in `package.json`). Never `npm ins
 
 **Changelog discipline:** every consumer-visible change (`feat:`, `fix:`, `perf:`) adds an entry to `CHANGELOG.md`'s Unreleased section _in the same commit_. Entries describe what a plugin user sees, not the diff — no dev-dep bumps, no internal refactors, and no fixes for regressions that never shipped in a release. If Unreleased is non-empty, prefer cutting a release when the work lands over letting changes accumulate — small releases keep "what changed" answerable.
 
-Publishing is CI-only, via `.github/workflows/deploy.yml` on `release: published`:
+Publishing is CI-only, via `.github/workflows/deploy.yml` on `release: published` (it also has a `workflow_dispatch` trigger, which publishes whatever the chosen ref holds — don't use it to release):
 
 1. Cut the Unreleased entries from `CHANGELOG.md` (leave the empty section); bump `version` in `package.json` (edit directly, not `npm version`) — one commit.
 2. `git push origin main`

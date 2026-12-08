@@ -7,6 +7,7 @@
  *   1. First run: create the initial admin user, land on the dashboard
  *   2. Sign in and find that account in the Users collection
  *   3. Sign out and sign back in
+ *   4. Sign in to the production build and find that account
  * Every journey also proves the page rendered without a Vite error overlay
  * and without hydration / NEXT_REDIRECT runtime errors.
  *
@@ -39,7 +40,9 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import {
 	createProjectHelpers,
 	installVinextStack,
+	runBuild,
 	startDevServer,
+	startProductionServer,
 	waitForServerReady,
 	VERSIONS,
 } from "./helpers.ts";
@@ -201,11 +204,11 @@ describe("e2e: admin ui", () => {
 	/**
 	 * A fresh browser context per journey: its own cookies, its own storage,
 	 * its own collected runtime errors. Nothing is shared between tests but
-	 * the (immutable) dev server and browser binary
+	 * the (immutable) servers and browser binary
 	 */
-	async function newSession() {
+	async function newSession(port: number) {
 		const context = await browser.newContext({
-			baseURL: `http://localhost:${server.port}`,
+			baseURL: `http://localhost:${port}`,
 			ignoreHTTPSErrors: true,
 		});
 		const runtimeErrors: string[] = [];
@@ -243,7 +246,7 @@ describe("e2e: admin ui", () => {
 			password: `Qa-${crypto.randomUUID()}!`,
 		};
 
-		const { context, runtimeErrors } = await newSession();
+		const { context, runtimeErrors } = await newSession(server.port);
 		const admin = await openAdminPanel(context);
 
 		// The first request to /admin compiles the whole admin route on
@@ -310,7 +313,7 @@ describe("e2e: admin ui", () => {
 			initialAdminCredentials(),
 		);
 
-		const { context, runtimeErrors } = await newSession();
+		const { context, runtimeErrors } = await newSession(server.port);
 
 		await step("sign in from the site's admin link", async () => {
 			const admin = await openAdminPanel(context);
@@ -339,7 +342,7 @@ describe("e2e: admin ui", () => {
 			initialAdminCredentials(),
 		);
 
-		const { context, runtimeErrors } = await newSession();
+		const { context, runtimeErrors } = await newSession(server.port);
 
 		await step("sign in, sign out, sign back in", async () => {
 			const admin = await openAdminPanel(context);
@@ -361,6 +364,53 @@ describe("e2e: admin ui", () => {
 		await step("the session produced no runtime errors", async () => {
 			assertNoRuntimeErrors(runtimeErrors);
 			await context.close();
+		});
+	});
+
+	// Dev pre-bundles the admin's client deps and the build does not, so the
+	// built client needs a browser journey too. An HTTP check passes even when
+	// the admin's JavaScript throws on load
+	describe("production build", () => {
+		let production: Awaited<ReturnType<typeof startProductionServer>>;
+
+		// Schema pushed into this database by the dev server above
+		beforeAll(async () => {
+			await runBuild(helpers);
+			production = await startProductionServer(TEST_DIR, helpers);
+			await waitForServerReady(production.proc, production.port, "/admin");
+		});
+
+		afterAll(async () => {
+			await production?.kill();
+		});
+
+		test("an admin can sign in to the built app and find their account in the users collection", async () => {
+			const credentials = await step("ensure an admin account exists", () =>
+				initialAdminCredentials(),
+			);
+
+			const { context, runtimeErrors } = await newSession(production.port);
+
+			await step("sign in from the site's admin link", async () => {
+				const admin = await openAdminPanel(context);
+
+				// Login submits from client JavaScript, so a crashed admin
+				// bundle stops the journey here
+				await signIn(admin, credentials);
+
+				await openNav(admin);
+				await admin.getByRole("link", { name: "Users", exact: true }).click();
+
+				// Terminal step, the admin came to see their account listed
+				await visible(
+					admin.getByRole("row").filter({ hasText: credentials.email }),
+				);
+			});
+
+			await step("the session produced no runtime errors", async () => {
+				assertNoRuntimeErrors(runtimeErrors);
+				await context.close();
+			});
 		});
 	});
 });

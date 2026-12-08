@@ -127,8 +127,8 @@ configuration.
 
 - Node.js `>=24`
 - Vite `^8.0.0`
-- Payload CMS `^3.92.1`
-- vinext `1.4.3`, exact. Every vinext release can move the internals this
+- Payload CMS `^3.94.2`
+- vinext `1.4.8`, exact. Every vinext release can move the internals this
   plugin patches. Required by `vinextPayload()` only; `vinextPayloadWorker()`
   runs without it.
 
@@ -136,7 +136,7 @@ configuration.
 
 Both vinext and this plugin are experimental.
 
-Validated against Payload `3.92.1`, vinext `1.4.3`, Vite `8.3.5` (Rolldown),
+Validated against Payload `3.94.2`, vinext `1.4.8`, Vite `8.4.1` (Rolldown),
 `@cloudflare/vite-plugin` v2 and Node `>=24`, the versions the e2e suites pin in
 `test/helpers.ts`. Known upstream bugs are listed in
 [`docs/upstream-bugs.md`](docs/upstream-bugs.md).

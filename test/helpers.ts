@@ -18,11 +18,11 @@ import { Temporal } from "temporal-polyfill";
 
 /** Known-good version pins for testing */
 export const VERSIONS = {
-	payload: "3.92.1",
-	vinext: "1.4.3",
+	payload: "3.94.2",
+	vinext: "1.4.8",
 	// Newest adapter release with a vinext peer range that includes VERSIONS.vinext
-	vinextCloudflare: "1.3.3",
-	vite: "8.3.5",
+	vinextCloudflare: "1.5.1",
+	vite: "8.4.1",
 	// react-server-dom-webpack ships in lockstep with React and carries a caret
 	// peer on its exact minor, so these three move together or not at all
 	react: "19.3.1",

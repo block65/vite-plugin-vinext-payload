@@ -7,7 +7,7 @@ allowBuilds:
 minimumReleaseAge: 1440
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
-  - "vinext@1.4.3"
+  - "vinext@1.4.8"
 
 # Drop the wasm32-wasi fallback bindings (and the @emnapi runtime they pull
 # in). Every environment we run in — dev, CI, Workers builds — uses the native

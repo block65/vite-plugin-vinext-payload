@@ -14,8 +14,9 @@ export function callTransform(
 
 	const handler = typeof hook === "function" ? hook : hook.handler;
 	const ctx = { environment: { name: env } };
+	const meta = { moduleType: "js" };
 
-	return handler.call(ctx as never, code, id);
+	return handler.call(ctx as never, code, id, meta as never);
 }
 
 // Narrows a Vite transform result to its emitted code without casting

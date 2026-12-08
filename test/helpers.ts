@@ -20,6 +20,8 @@ import { Temporal } from "temporal-polyfill";
 export const VERSIONS = {
 	payload: "3.92.1",
 	vinext: "1.4.3",
+	// Newest adapter release with a vinext peer range that includes VERSIONS.vinext
+	vinextCloudflare: "1.3.3",
 	vite: "8.3.5",
 	// react-server-dom-webpack ships in lockstep with React and carries a caret
 	// peer on its exact minor, so these three move together or not at all
@@ -814,6 +816,16 @@ export async function installVinextStack(
 		`vinext@${VERSIONS.vinext}`,
 		`vite@${VERSIONS.vite}`,
 	]);
+
+	// init installs the newest adapter, and its vinext peer range has moved past VERSIONS.vinext
+	if (platform === "cloudflare") {
+		await helpers.npm([
+			"install",
+			"--save-exact",
+			`@vinext/cloudflare@${VERSIONS.vinextCloudflare}`,
+		]);
+	}
+
 	await helpers.npm(["install", "-D", await packPlugin(pluginRoot)]);
 	await addVinextPayload(helpers);
 }

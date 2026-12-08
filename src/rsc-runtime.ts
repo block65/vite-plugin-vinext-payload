@@ -86,6 +86,10 @@ export type PayloadRscRuntimeOptions = {
 
 const DRIZZLE_KIT_API_REQUIRE = /require\s*\(\s*['"]drizzle-kit\/api['"]\s*\)/g;
 
+// SQLite form since Payload 3.93, which calls require.resolve() that workerd lacks
+const DRIZZLE_KIT_API_DYNAMIC_IMPORT =
+	/dynamicImport\s*\(\s*require\.resolve\s*\(\s*['"]drizzle-kit\/api['"]\s*\)\s*\)/g;
+
 const DRIZZLE_KIT_API_NAMESPACE = "__payloadDrizzleKitApi";
 
 const FILE_TYPE_NODE_ENTRY = "file-type/node";
@@ -99,15 +103,18 @@ const DRIZZLE_KIT_OWNERS = [
 	"@payloadcms/db-vercel-postgres",
 ];
 
+function replaceDrizzleKitApiLoads(code: string, api: string) {
+	return code
+		.replace(DRIZZLE_KIT_API_DYNAMIC_IMPORT, `Promise.resolve(${api})`)
+		.replace(DRIZZLE_KIT_API_REQUIRE, api);
+}
+
 function inlineDrizzleKitApi(code: string): string {
-	return code.replace(DRIZZLE_KIT_API_REQUIRE, DRIZZLE_KIT_API_INLINE_STUB);
+	return replaceDrizzleKitApiLoads(code, DRIZZLE_KIT_API_INLINE_STUB);
 }
 
 function importDrizzleKitApi(code: string): string {
-	const replaced = code.replace(
-		DRIZZLE_KIT_API_REQUIRE,
-		DRIZZLE_KIT_API_NAMESPACE,
-	);
+	const replaced = replaceDrizzleKitApiLoads(code, DRIZZLE_KIT_API_NAMESPACE);
 	return replaced === code
 		? code
 		: `import * as ${DRIZZLE_KIT_API_NAMESPACE} from "drizzle-kit/api";\n${replaced}`;

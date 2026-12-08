@@ -158,3 +158,49 @@ describe("rsc-serializer-throws", () => {
 		expect(callTransform(rscRuntime, "ssr", code, RSDW_ID)).toBeUndefined();
 	});
 });
+
+describe("rsc-runtime-stubs", () => {
+	const rscRuntime = payloadRscRuntime();
+
+	test("loads drizzle-kit/api from a static import where Payload imports its resolved path", () => {
+		const code = `import nodeModule from 'node:module';
+import { dynamicImport } from 'payload';
+const load = ()=>{
+    const require = nodeModule.createRequire(from);
+    return dynamicImport(require.resolve('drizzle-kit/api'));
+};`;
+
+		const out = transformedCode(
+			callTransform(
+				rscRuntime,
+				"rsc",
+				code,
+				"/node_modules/@payloadcms/drizzle/dist/sqlite/createRequireDrizzleKit.js",
+			),
+		);
+
+		expect(out).toBe(`import * as __payloadDrizzleKitApi from "drizzle-kit/api";
+import nodeModule from 'node:module';
+import { dynamicImport } from 'payload';
+const load = ()=>{
+    const require = nodeModule.createRequire(from);
+    return Promise.resolve(__payloadDrizzleKitApi);
+};`);
+	});
+
+	test("loads drizzle-kit/api from a static import where Payload requires it", () => {
+		const code = `const { pushSchema } = require('drizzle-kit/api');`;
+
+		const out = transformedCode(
+			callTransform(
+				rscRuntime,
+				"rsc",
+				code,
+				"/node_modules/@payloadcms/drizzle/dist/postgres/requireDrizzleKit.js",
+			),
+		);
+
+		expect(out).toBe(`import * as __payloadDrizzleKitApi from "drizzle-kit/api";
+const { pushSchema } = __payloadDrizzleKitApi;`);
+	});
+});

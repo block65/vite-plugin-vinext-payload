@@ -126,13 +126,15 @@ condition.
 
 **Patch:** `rsc-runtime-stubs` (`payloadRscRuntime`)
 
-**What breaks:** `@payloadcms/drizzle` loads `drizzle-kit/api` with
-`createRequire(import.meta.url)`, a runtime `require()` workerd cannot run.
+**What breaks:** `@payloadcms/drizzle` loads `drizzle-kit/api` through
+`createRequire()`: a runtime `require()` for Postgres, and from Payload 3.93
+`dynamicImport(require.resolve(...))` for SQLite. workerd runs neither; its
+`createRequire()` result has no `resolve`.
 `@payloadcms/drizzle` does not declare `drizzle-kit`, so under pnpm it
 resolves only from the adapter packages (`@payloadcms/db-d1-sqlite` and
 siblings).
 
-**Patch:** rewrites the `require('drizzle-kit/api')` call. In dev it becomes
+**Patch:** rewrites both forms of the load. In dev it becomes
 a static import, resolved through the adapter packages when needed, so
 Payload's dev schema push runs in workerd. In builds it becomes inline no-op
 stubs: production never pushes, and `drizzle-kit/api` is 7 MB.

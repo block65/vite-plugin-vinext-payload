@@ -127,7 +127,7 @@ configuration.
 
 - Node.js `>=24`
 - Vite `^8.0.0`
-- Payload CMS `^3.82.0`
+- Payload CMS `^3.92.1`
 - vinext `1.4.3`, exact. Every vinext release can move the internals this
   plugin patches. Required by `vinextPayload()` only; `vinextPayloadWorker()`
   runs without it.

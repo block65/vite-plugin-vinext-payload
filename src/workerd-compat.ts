@@ -1,5 +1,5 @@
-import { Lang, parse } from "@ast-grep/napi";
-import type { EnvironmentOptions, Plugin } from "vite";
+import type { ESTree, EnvironmentOptions, Plugin } from "vite";
+import { editModule } from "./ast-edit.ts";
 import { logger } from "./logger.ts";
 import type { PatchDeclaration } from "./patch-manifest.ts";
 
@@ -83,45 +83,64 @@ function needsCreateTaskPolyfill(code: string, id: string): boolean {
  * `undefined` throws a TypeError. Caught, detection returns false and undici
  * falls back to its no-op stub
  */
-function guardUndiciFeatureDetection(code: string): string {
-	const root = parse(Lang.JavaScript, code).root();
+function guardUndiciFeatureDetection(code: string, id: string): string {
+	return editModule(code, id, (edit) => ({
+		FunctionDeclaration({ id: name, params, body }) {
+			if (
+				name?.name !== "detectRuntimeFeatureByExportedProperty" ||
+				params.length !== 2 ||
+				!body
+			) {
+				return;
+			}
 
-	const func = root.find(
-		"function detectRuntimeFeatureByExportedProperty($A, $B) { $$$ }",
-	);
-	const body = func?.field("body");
-
-	if (!body) {
-		return code;
-	}
-
-	const range = body.range();
-
-	return `${code.slice(
-		0,
-		range.start.index,
-	)}{ try ${body.text()} catch { return false } }${code.slice(
-		range.end.index,
-	)}`;
+			edit({
+				start: body.start,
+				end: body.end,
+				text: `{ try ${code.slice(body.start, body.end)} catch { return false } }`,
+			});
+		},
+	}));
 }
 
 /**
  * In workerd, bundled asset modules may see `import.meta.url` as undefined.
  * Add a fallback so module init doesn't crash
  */
-function guardImportMetaUrl(code: string): string {
-	const root = parse(Lang.JavaScript, code).root();
-
-	const edits = [
-		...root.findAll("fileURLToPath(import.meta.url)"),
-		...root.findAll("createRequire(import.meta.url)"),
-	].map((n) =>
-		n.replace(
-			n.text().replace("import.meta.url", 'import.meta.url ?? "file:///"'),
-		),
+function isImportMetaUrl(node: ESTree.Expression | ESTree.SpreadElement) {
+	return (
+		node.type === "MemberExpression" &&
+		!node.computed &&
+		node.object.type === "MetaProperty" &&
+		node.object.meta.name === "import" &&
+		node.object.property.name === "meta" &&
+		node.property.type === "Identifier" &&
+		node.property.name === "url"
 	);
+}
 
-	return edits.length > 0 ? root.commitEdits(edits) : code;
+function guardImportMetaUrl(code: string, id: string): string {
+	return editModule(code, id, (edit) => ({
+		CallExpression({ callee, arguments: args }) {
+			const [arg] = args;
+
+			if (
+				callee.type !== "Identifier" ||
+				(callee.name !== "fileURLToPath" && callee.name !== "createRequire") ||
+				args.length !== 1 ||
+				!arg ||
+				!isImportMetaUrl(arg)
+			) {
+				return;
+			}
+
+			edit({
+				start: arg.start,
+				end: arg.end,
+				text: 'import.meta.url ?? "file:///"',
+			});
+		},
+	}));
 }
 
 export function payloadWorkerdCompat(
@@ -218,11 +237,11 @@ export function payloadWorkerdCompat(
 					: code;
 
 				const withUndici = needsUndici
-					? guardUndiciFeatureDetection(withPolyfill)
+					? guardUndiciFeatureDetection(withPolyfill, id)
 					: withPolyfill;
 
 				const result = needsMetaUrl
-					? guardImportMetaUrl(withUndici)
+					? guardImportMetaUrl(withUndici, id)
 					: withUndici;
 
 				if (result !== code) {

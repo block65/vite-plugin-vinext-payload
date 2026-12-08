@@ -58,10 +58,8 @@
 		"test:e2e-uploads": "scripts/e2e-container.sh test/e2e-uploads.test.ts",
 		"typecheck": "tsc -b --noEmit"
 	},
-	"dependencies": {
-		"@ast-grep/napi": "^0.51.0"
-	},
 	"devDependencies": {
+		"@ast-grep/napi": "^0.51.0",
 		"@block65/shared-config": "^0.11.0",
 		"@types/node": "^24.13.3",
 		"oxfmt": "^0.73.0",

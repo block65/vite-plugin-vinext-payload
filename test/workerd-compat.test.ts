@@ -13,10 +13,10 @@
  * worker's own env name. Passing `false` disables it entirely
  */
 
-import type { Plugin } from "vite";
 import { assert, describe, expect, test } from "vitest";
 import { vinextPayloadWorker } from "../src/main.ts";
 import { payloadWorkerdCompat } from "../src/workerd-compat.ts";
+import { callTransform, transformedCode } from "./transform.ts";
 
 const REACT_FILE_ID = "/node_modules/react/cjs/react.development.js";
 const REACT_FIXTURE = `
@@ -25,41 +25,6 @@ exports.createElement = function createElement() {};
 // React 19 dev probes \`console.createTask\` for owner stacks.
 var enableOwnerStacks = typeof console.createTask === 'function';
 `;
-
-function callTransform(plugin: Plugin, env: string, code: string, id: string) {
-	const hook = plugin.transform;
-
-	if (typeof hook !== "function" && typeof hook?.handler !== "function") {
-		throw new TypeError("expected plugin.transform to expose a handler");
-	}
-
-	const handler = typeof hook === "function" ? hook : hook.handler;
-	const ctx = { environment: { name: env } };
-
-	return handler.call(ctx as never, code, id);
-}
-
-// Narrows a Vite transform result to its emitted code without casting.
-function hasCode(value: unknown): value is { code: string } {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"code" in value &&
-		typeof value.code === "string"
-	);
-}
-
-function transformedCode(result: unknown): string {
-	if (typeof result === "string") {
-		return result;
-	}
-	if (hasCode(result)) {
-		return result.code;
-	}
-	throw new Error(
-		`expected the transform to emit code, got ${JSON.stringify(result)}`,
-	);
-}
 
 const POLYFILL_PREFIX =
 	"try{console.createTask('_')}catch(_e){console.createTask=function(){return{run:function(f){return f()}}}};";

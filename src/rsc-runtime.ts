@@ -1,8 +1,8 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Lang, parse } from "@ast-grep/napi";
 import type { EnvironmentOptions, Plugin } from "vite";
+import { editModule } from "./ast-edit.ts";
 import type { PatchDeclaration } from "./patch-manifest.ts";
 import { RSC_STUBS } from "./payload-packages.ts";
 
@@ -167,15 +167,14 @@ async function resolveDrizzleKitApi(
  * Next.js silently drops these in production; vinext doesn't, so every Payload
  * page with field configs (access functions, hooks, RegExps) would fail
  */
-function dropClientComponentThrows(code: string): string {
-	const root = parse(Lang.JavaScript, code).root();
-
-	const edits = root
-		.findAll({ rule: { kind: "throw_statement" } })
-		.filter((node) => node.text().includes("Client Component"))
-		.map((node) => node.replace("return undefined"));
-
-	return edits.length > 0 ? root.commitEdits(edits) : code;
+function dropClientComponentThrows(code: string, id: string): string {
+	return editModule(code, id, (edit) => ({
+		ThrowStatement({ start, end }) {
+			if (code.slice(start, end).includes("Client Component")) {
+				edit({ start, end, text: "return undefined" });
+			}
+		},
+	}));
 }
 
 /**
@@ -293,7 +292,7 @@ export function payloadRscRuntime(
 					isRscEnv &&
 					id.includes("react-server-dom-webpack") &&
 					withStubbedDrizzle.includes("Client Component")
-						? dropClientComponentThrows(withStubbedDrizzle)
+						? dropClientComponentThrows(withStubbedDrizzle, id)
 						: withStubbedDrizzle;
 
 				if (result === code) {

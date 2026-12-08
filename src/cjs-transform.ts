@@ -35,10 +35,11 @@ export type PayloadCjsTransformOptions = {
  *
  * Handles three issues that break CJS/UMD code in the browser:
  *
- * 1. **module.exports wrapping** — Vite only converts CJS→ESM during
- *    optimizeDeps pre-bundling. Files served directly via `/@fs/` are
- *    sent as-is and browsers choke on `module.exports`. This wraps them
- *    with `var module/exports` + `export default`.
+ * 1. **module.exports wrapping** — in dev, Vite only converts CJS→ESM
+ *    during optimizeDeps pre-bundling. Files served directly via `/@fs/`
+ *    are sent as-is and browsers choke on `module.exports`. This wraps
+ *    them with `var module/exports` + `export default`. Builds leave CJS
+ *    to Rolldown's own conversion.
  *
  * 2. **UMD `this` wrappers** — `})(this, function(...) {` breaks in
  *    Vite's strict ESM module runner where `this` is `undefined` at
@@ -79,10 +80,13 @@ export function payloadCjsTransform(
 					.replaceAll("})(this,", "})(globalThis,")
 					.replace(TS_CJS_HELPER_RE, "(globalThis && globalThis.$1)");
 
-				// module.exports wrapping (client only)
+				// module.exports wrapping (client dev only). In a build Rolldown
+				// reads a wrapped file as ESM, so require() of it returns the
+				// namespace object instead of module.exports
 
 				const needsExportWrap =
 					this.environment?.name === "client" &&
+					this.environment.mode === "dev" &&
 					!/\bexport\s+(default\b|{)/.test(withGlobalThis) &&
 					withGlobalThis.includes("module.exports");
 

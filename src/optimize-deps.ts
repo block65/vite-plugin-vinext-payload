@@ -5,6 +5,7 @@ import {
 	CLIENT_OPTIMIZE_DEPS_INCLUDE,
 	OPTIMIZE_DEPS_EXCLUDE,
 	RSC_OPTIMIZE_DEPS_INCLUDE,
+	SERVER_OPTIMIZE_DEPS_EXCLUDE,
 } from "./payload-packages.ts";
 
 export const optimizeDepsPatch = {
@@ -12,6 +13,7 @@ export const optimizeDepsPatch = {
 	kind: "config",
 	targets: [
 		"file-type, blake3-wasm, wrangler, @payloadcms/next — excluded from optimizeDeps in every environment",
+		"@payloadcms/storage-* adapters and the plugins whose client entry points declare no react dependency — excluded from optimizeDeps in every environment but the client",
 		"payload > ajv, payload > bson-objectid, react/compiler-runtime, @payloadcms/ui and discovered next/* aliases — force-included in client optimizeDeps",
 		"payload, @payloadcms/richtext-lexical and @payloadcms/ui transitive deps — force-included in rsc optimizeDeps",
 	],
@@ -117,7 +119,9 @@ export function payloadOptimizeDeps(
 
 			const envExcludes = [
 				...excludes,
-				...(name === clientEnv ? CLIENT_OPTIMIZE_DEPS_EXCLUDE : []),
+				...(name === clientEnv
+					? CLIENT_OPTIMIZE_DEPS_EXCLUDE
+					: SERVER_OPTIMIZE_DEPS_EXCLUDE),
 			];
 
 			const envIncludes = [

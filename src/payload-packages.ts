@@ -45,6 +45,26 @@ export const OPTIMIZE_DEPS_EXCLUDE = [
 	"@payloadcms/next",
 ];
 
+// SERVER OPTIMIZE DEPS EXCLUDE
+//
+// Server environments only. Each ships "use client" entry points but lacks a
+// `react` dependency, the signal plugin-rsc uses to exclude client packages.
+// Pre-bundled, its @payloadcms/ui import resolves from the package directory,
+// which pnpm's global virtual store hides it from, and workerd gets a file:// URL.
+// Remove: when these declare `react`, or plugin-rsc detects "use client" itself
+
+export const SERVER_OPTIMIZE_DEPS_EXCLUDE = [
+	"@payloadcms/plugin-import-export",
+	"@payloadcms/plugin-multi-tenant",
+	"@payloadcms/plugin-stripe",
+	"@payloadcms/storage-azure",
+	"@payloadcms/storage-gcs",
+	"@payloadcms/storage-r2",
+	"@payloadcms/storage-s3",
+	"@payloadcms/storage-uploadthing",
+	"@payloadcms/storage-vercel-blob",
+];
+
 // CLIENT OPTIMIZE DEPS EXCLUDE
 //
 // Packages excluded from client-side optimizeDeps only.
